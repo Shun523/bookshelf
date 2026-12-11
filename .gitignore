@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-artifact
+.env
+.env.local
+*.log
+.wrangler
+playwright-report
+test-results
+tsconfig.tsbuildinfo

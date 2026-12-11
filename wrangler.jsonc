@@ -1,0 +1,11 @@
+// Cloudflare に置くための設定 (Workers の静的配信)
+//   npm run build のあと: npx wrangler deploy
+{
+  "name": "watashi-no-hondana",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // /s/xxxx などアプリの中のページは index.html を返す
+    "not_found_handling": "single-page-application"
+  }
+}
