@@ -11,6 +11,8 @@ import {
   autofill, currentPage, planLog, readingStats, groupByDate, progress, percentLabel, pickDefaultBook, timeline, rangeLabel, latestLog,
 } from '../src/lib/reading'
 import { sortEntries } from '../src/lib/sort'
+import { outputsToMarkdown } from '../src/lib/markdown'
+import { db } from '../src/db/schema'
 import type { ReadingLog, ShelfEntry } from '../src/types'
 
 const log = (p: Partial<ReadingLog>): ReadingLog => ({
@@ -194,5 +196,20 @@ describe('記録を残す (データベース)', () => {
   it('古い形 (v1) のバックアップも読める', () => {
     const v1 = { format: 'watashi-no-hondana-backup', version: 1, exportedAt: '', books: [{ id: 'b', title: 't', updatedAt: 1 }], items: [{ id: 'i', bookId: 'b', status: 'paused', updatedAt: 1 }], reviews: [] }
     expect(parseBackup(JSON.stringify(v1))).toHaveLength(2)
+  })
+
+  it('アウトプットを本ごとの Markdown に書き出す', async () => {
+    const { itemId } = await addToShelf({ title: '山月記', author: '中島敦', pages: 100 }, { status: 'reading' })
+    await addToShelf({ title: '記録のない本' })
+    await addOutput(itemId, { body: '一文目。\n二行目。', page: 20, confidence: 3, date: '2026-12-01' })
+    await addOutput(itemId, { body: '次の日。', page: 40, date: '2026-12-02' })
+    const md = outputsToMarkdown(await loadEntries(), await db.logs.toArray(), await db.outputs.toArray(), '2026-12-15')
+    expect(md).toContain('## 山月記')
+    expect(md).toContain('中島敦・読書中・p.40/100（40%）')
+    expect(md).toContain('### 2026年12月1日')
+    expect(md).toContain('- 一文目。 二行目。（p.20・自信：説明できる）')
+    expect(md).toContain('- （p.21–40 を読んだ）')
+    expect(md).not.toContain('記録のない本')
+    expect(md.indexOf('2026年12月1日')).toBeLessThan(md.indexOf('2026年12月2日'))
   })
 })

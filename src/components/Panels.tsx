@@ -10,6 +10,9 @@ import { placeSamples } from '../lib/samples'
 import { useSync, syncNow } from '../sync/engine'
 import { signInWithEmail, signInWithGoogle, signOut, useAuth } from '../cloud/auth'
 import { saveFile } from '../lib/download'
+import { outputsToMarkdown } from '../lib/markdown'
+import { loadEntries } from '../db/repo'
+import { todayLocal } from '../lib/dates'
 
 // ---------- 並べ方 ----------
 export function SortPanel({ onClose }: { onClose: () => void }) {
@@ -113,6 +116,15 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
       setMsg('ファイルとして保存できない環境です。下の「コピー」で中身を写して、メモなどに貼って保存してください。')
     }
   }
+  const doMarkdown = async () => {
+    const md = outputsToMarkdown(await loadEntries(), await db.logs.toArray(), await db.outputs.toArray(), todayLocal())
+    const ok = await saveFile(`hondana-outputs-${todayLocal().replace(/-/g, '')}.md`, md, 'text/markdown')
+    if (ok) setMsg('アウトプットを書き出しました')
+    else {
+      setExportText(md)
+      setMsg('ファイルとして保存できない環境です。下の「コピー」で中身を写してください。')
+    }
+  }
   const doImport = async (text: string) => {
     try {
       const n = await importBackup(text)
@@ -188,13 +200,16 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
       )}
 
       <h3>バックアップ</h3>
-      <p className="muted">本・評価・感想をすべてJSONファイルに書き出せます。読み込むと、手元より新しい記録だけ上書きします。</p>
+      <p className="muted">本・評価・感想・読書の記録・アウトプットをすべてJSONファイルに書き出せます。読み込むと、手元より新しい記録だけ上書きします。</p>
       <div className="row-end" style={{ justifyContent: 'flex-start' }}>
         <button type="button" className="ink-btn solid" onClick={() => void doExport()}>
           書き出す
         </button>
         <button type="button" className="ink-btn" onClick={() => fileRef.current?.click()}>
           ファイルから読み込む
+        </button>
+        <button type="button" className="ink-btn" onClick={() => void doMarkdown()}>
+          アウトプットを Markdown で
         </button>
         <button type="button" className="ink-btn" onClick={() => setPasting((p) => !p)}>
           貼り付けて読み込む
