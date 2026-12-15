@@ -119,3 +119,14 @@ describe('並べ替え', () => {
   it('著者の五十音順', () => expect(ids('author')).toBe('bac'))
   it('色の順 (黒は右端)', () => expect(ids('color')).toBe('bca'))
 })
+
+import { appendDictation } from '../src/lib/speech'
+describe('音声入力をつなぐ', () => {
+  it('日本語は空白を入れずにつなぐ', () => {
+    expect(appendDictation('', ' 一文目。 ')).toBe('一文目。')
+    expect(appendDictation('一文目。', '二文目。')).toBe('一文目。二文目。')
+    expect(appendDictation('改行\n', '次')).toBe('改行\n次')
+    expect(appendDictation('use', 'Python')).toBe('use Python')
+    expect(appendDictation('そのまま', '  ')).toBe('そのまま')
+  })
+})

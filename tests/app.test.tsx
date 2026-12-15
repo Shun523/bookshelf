@@ -71,8 +71,73 @@ describe('画面', () => {
   }, 40000)
 
   it('本を追加の画面で手入力できる', async () => {
-    await act(async () => (document.querySelector('button[aria-label="本を追加"]') as HTMLButtonElement).click())
+    await act(async () => byText('本を追加')!.click())
     await wait(300)
     expect(document.body.textContent).toContain('書名（必須）')
+    await act(async () => (document.querySelector('.sheet .x') as HTMLButtonElement).click())
+    await wait(300)
+  })
+
+  it('記録する → 話して入力 → 残す', async () => {
+    // ブラウザの音声認識の代わり
+    let live: FakeRec | null = null
+    class FakeRec {
+      lang = ''; continuous = false; interimResults = false; maxAlternatives = 1
+      onresult: ((e: unknown) => void) | null = null
+      onerror: ((e: unknown) => void) | null = null
+      onend: (() => void) | null = null
+      start() { live = this }
+      stop() { this.onend?.() }
+      abort() { this.onend?.() }
+    }
+    ;(window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FakeRec
+
+    await act(async () => byText('記録する')!.click())
+    await wait(500)
+    const ta = document.querySelector('textarea[aria-label="要約・気づき"]') as HTMLTextAreaElement
+    expect(ta).not.toBeNull()
+    expect(document.activeElement).toBe(ta)
+    // 最近の読書中の本が選ばれている
+    expect(document.querySelector('.book-chips [aria-checked="true"]')).not.toBeNull()
+
+    const mic = document.querySelector('button[aria-label="話して入力する"]') as HTMLButtonElement
+    expect(mic).not.toBeNull()
+    await act(async () => mic.click())
+    expect(live).not.toBeNull()
+    expect((live as unknown as FakeRec).lang).toBe('ja-JP')
+    await act(async () => {
+      live!.onresult!({ resultIndex: 0, results: [{ isFinal: false, 0: { transcript: '主人公は' } }] })
+    })
+    expect(document.body.textContent).toContain('主人公は')
+    await act(async () => {
+      live!.onresult!({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: '主人公は罪を告白しない。' } }] })
+    })
+    expect(ta.value).toBe('主人公は罪を告白しない。')
+    await act(async () => (document.querySelector('button[aria-label="音声入力を止める"]') as HTMLButtonElement).click())
+
+    const pageInput = document.querySelector('input[aria-label="どこまで読んだか（ページ）"]') as HTMLInputElement
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+      set.call(pageInput, '42')
+      pageInput.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => byText('残す')!.click())
+    await wait(500)
+    const outs = await db.outputs.toArray()
+    expect(outs).toHaveLength(1)
+    expect(outs[0]).toMatchObject({ body: '主人公は罪を告白しない。', page: 42 })
+    expect(await db.logs.count()).toBe(1)
+    expect(document.body.textContent).toContain('記録しました')
+    expect(document.querySelector('textarea[aria-label="要約・気づき"]')).toBeNull()
+  })
+
+  it('音声認識が使えないブラウザではマイクボタンを出さない', async () => {
+    delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
+    await act(async () => byText('記録する')!.click())
+    await wait(500)
+    expect(document.querySelector('button[aria-label="話して入力する"]')).toBeNull()
+    expect(document.body.textContent).toContain('キーボードのマイク')
+    // 前回のページが入っている
+    expect((document.querySelector('input[aria-label="どこまで読んだか（ページ）"]') as HTMLInputElement).value).toBe('42')
   })
 })

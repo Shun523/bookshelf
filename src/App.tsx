@@ -8,6 +8,8 @@ import { OpenBook } from './components/OpenBook'
 import { AddBookPanel } from './components/AddBookPanel'
 import { FilterPanel, SettingsPanel, SortPanel } from './components/Panels'
 import { EditBiblio } from './components/EditBiblio'
+import { RecordPanel } from './components/RecordPanel'
+import { primeKeyboard } from './lib/keyboard'
 import { ToastHost } from './components/Toast'
 import { removeFromShelf, restoreToShelf } from './db/repo'
 import { placeSamples } from './lib/samples'
@@ -24,13 +26,24 @@ export function App() {
 
 function MyShelf({ reduced }: { reduced: boolean }) {
   const entries = useEntries()
-  const { panel, setPanel, openId, openFresh, openBook, closeBook, editId, setEdit, showToast } = useUi()
+  const { panel, setPanel, openId, openFresh, openBook, closeBook, editId, setEdit, showToast, openRecord } = useUi()
   const [justAdded, setJustAdded] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const [pendingRemove, setPendingRemove] = useState<string | null>(null)
 
   const openEntry = entries?.find((e) => e.item.id === openId)
   const editEntry = entries?.find((e) => e.item.id === editId)
+
+  // ホーム画面のショートカットや ?record / #record から、すぐ記録の画面を開く
+  useEffect(() => {
+    const u = new URL(location.href)
+    if (u.searchParams.has('record') || u.hash === '#record') {
+      openRecord()
+      u.searchParams.delete('record')
+      if (u.hash === '#record') u.hash = ''
+      history.replaceState(null, '', u.pathname + u.search + u.hash)
+    }
+  }, [openRecord])
 
   // 開いていた本が別の端末で出されたら閉じる
   useEffect(() => {
@@ -88,8 +101,16 @@ function MyShelf({ reduced }: { reduced: boolean }) {
           onOpen={(id) => openBook(id)}
         />
       </div>
-      <button type="button" className="fab" aria-label="本を追加" onClick={() => setPanel('add')}>
-        ＋
+      <button
+        type="button"
+        className="fab record-fab"
+        onClick={() => {
+          primeKeyboard()
+          openRecord()
+        }}
+      >
+        <PenIcon />
+        <span>記録する</span>
       </button>
 
       {openEntry && (
@@ -110,6 +131,7 @@ function MyShelf({ reduced }: { reduced: boolean }) {
       )}
       {editEntry && <EditBiblio entry={editEntry} onClose={() => setEdit(null)} />}
       {panel === 'add' && <AddBookPanel onClose={() => setPanel(null)} onAdded={onAdded} />}
+      {panel === 'record' && <RecordPanel entries={entries} onClose={() => setPanel(null)} onAddBook={() => setPanel('add')} />}
       {panel === 'sort' && <SortPanel onClose={() => setPanel(null)} />}
       {panel === 'filter' && <FilterPanel onClose={() => setPanel(null)} />}
       {panel === 'settings' && <SettingsPanel onClose={() => setPanel(null)} />}
@@ -142,5 +164,14 @@ function Welcome({ onAdd }: { onAdd: () => void }) {
         </button>
       </div>
     </div>
+  )
+}
+
+function PenIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8 4 20z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M13.5 7l3.5 3.5" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
   )
 }

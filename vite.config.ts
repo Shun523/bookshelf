@@ -26,12 +26,14 @@ export default defineConfig(({ mode }) => {
           manifest: {
             name: 'わたしの本棚',
             short_name: '本棚',
-            description: '読んだ本を木の本棚に並べて、感想を残す',
+            description: '読んだ本を木の本棚に並べて、読んだところの要約や気づきを残す',
             lang: 'ja',
             theme_color: '#3b2414',
             background_color: '#2a1a0f',
             display: 'standalone',
             start_url: '/',
+            // アイコンの長押しから、すぐ記録の画面を開く
+            shortcuts: [{ name: '記録する', short_name: '記録', url: '/?record', icons: [{ src: 'icon-192.png', sizes: '192x192' }] }],
             icons: [
               { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
               { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

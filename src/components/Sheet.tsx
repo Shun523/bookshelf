@@ -1,11 +1,26 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 
-export function Sheet({ title, onClose, children, z }: { title: string; onClose: () => void; children: ReactNode; z?: number }) {
+export function Sheet({
+  title,
+  onClose,
+  children,
+  z,
+  className,
+  focus = 'input, textarea, select, button:not(.x)',
+}: {
+  title: string
+  onClose: () => void
+  children: ReactNode
+  z?: number
+  className?: string
+  /** 開いたときに入力を受ける要素 */
+  focus?: string
+}) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
-    ref.current?.querySelector<HTMLElement>('input, textarea, select, button:not(.x)')?.focus({ preventScroll: true })
+    ref.current?.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true })
     const on = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
@@ -19,7 +34,7 @@ export function Sheet({ title, onClose, children, z }: { title: string; onClose:
     }
   }, [onClose])
   return (
-    <div className="sheet-wrap" style={z ? { zIndex: z } : undefined}>
+    <div className={`sheet-wrap${className ? ` ${className}` : ''}`} style={z ? { zIndex: z } : undefined}>
       <motion.div className="sheet-backdrop" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
       <motion.div
         ref={ref}

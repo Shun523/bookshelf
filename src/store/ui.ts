@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { SortMode } from '../types'
 
-export type Panel = null | 'add' | 'sort' | 'filter' | 'settings' | 'menu'
+export type Panel = null | 'add' | 'sort' | 'filter' | 'settings' | 'menu' | 'record'
 
 export interface Toast {
   id: number
@@ -25,6 +25,8 @@ interface UiState {
   openFresh: boolean
   /** 書誌を直す画面を開いている本 */
   editId: string | null
+  /** 記録の画面で最初に選んでおく本 (null なら最近の本) */
+  recordFor: string | null
   toast: Toast | null
   setSort: (m: SortMode) => void
   setFilter: (f: Partial<Filter>) => void
@@ -32,6 +34,7 @@ interface UiState {
   openBook: (id: string, fresh?: boolean) => void
   closeBook: () => void
   setEdit: (id: string | null) => void
+  openRecord: (itemId?: string | null) => void
   showToast: (t: Omit<Toast, 'id'>) => void
   hideToast: () => void
 }
@@ -53,6 +56,7 @@ export const useUi = create<UiState>((set) => ({
   openId: null,
   openFresh: false,
   editId: null,
+  recordFor: null,
   toast: null,
   setSort: (sortMode) => {
     try {
@@ -67,6 +71,7 @@ export const useUi = create<UiState>((set) => ({
   openBook: (openId, fresh = false) => set({ openId, openFresh: fresh, panel: null }),
   closeBook: () => set({ openId: null, openFresh: false }),
   setEdit: (editId) => set({ editId }),
+  openRecord: (itemId = null) => set({ panel: 'record', recordFor: itemId }),
   showToast: (t) => set({ toast: { ...t, id: Date.now() } }),
   hideToast: () => set({ toast: null }),
 }))

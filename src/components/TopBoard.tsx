@@ -56,6 +56,11 @@ export function TopBoard({ name, readOnly, extra }: Props) {
           {menu && (
             <div className="menu-pop" role="menu">
               <div className="narrow">
+                {!readOnly && (
+                  <button type="button" role="menuitem" onClick={() => go('add')}>
+                    ＋ 本を追加
+                  </button>
+                )}
                 <button type="button" role="menuitem" onClick={() => go('filter')}>
                   絞り込み{fActive && '（絞り込み中）'}
                 </button>
