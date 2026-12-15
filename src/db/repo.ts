@@ -31,11 +31,11 @@ function touched() {
 // ---------- 設定 ----------
 
 export interface Settings {
+  /** 新しい感想の公開範囲 (一人用なので常に非公開) */
   defaultVisibility: Visibility
-  displayName: string
 }
 
-export const DEFAULT_SETTINGS: Settings = { defaultVisibility: 'private', displayName: '' }
+export const DEFAULT_SETTINGS: Settings = { defaultVisibility: 'private' }
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.meta.get('settings')

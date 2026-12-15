@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
-import type { OtherReview, ShelfEntry } from '../types'
+import type { ShelfEntry } from '../types'
 import { effectiveBook } from '../lib/effective'
 import { spineLook } from '../lib/spine'
-import { matchKey } from '../lib/normalize'
 import { SpineFace } from './Spine'
 import { CoverFace } from './Cover'
-import { EndPage, EndpaperPage, OtherReviewPage, ReviewPage } from './Pages'
-import type { OthersApi } from '../api/others'
+import { EndPage, EndpaperPage, ReviewPage } from './Pages'
 import { useUi } from '../store/ui'
 
 type Phase = 'in' | 'cover' | 'opening' | 'open' | 'closing' | 'out'
@@ -18,7 +16,6 @@ interface Props {
   hideReview?: boolean
   fresh: boolean
   reduced: boolean
-  others: OthersApi | null
   onClosed: () => void
   onEdit: () => void
   onRemove: () => void
@@ -27,7 +24,6 @@ interface Props {
 type PageSpec =
   | { kind: 'endpaper' }
   | { kind: 'review' }
-  | { kind: 'other'; review: OtherReview }
   | { kind: 'end' }
   | { kind: 'blank' }
 
@@ -43,7 +39,7 @@ function useWindowSize() {
 
 const EASE = [0.32, 0.72, 0.24, 1] as const
 
-export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, others, onClosed, onEdit, onRemove }: Props) {
+export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, onClosed, onEdit, onRemove }: Props) {
   const book = effectiveBook(entry)
   const look = spineLook(book)
   const { w: vw, h: vh } = useWindowSize()
@@ -104,26 +100,8 @@ export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, others, 
     if (phase === 'open') setPhase('closing')
   }, [phase, reduced, onClosed])
 
-  // ---- 他人の感想 ----
-  const [othersCount, setOthersCount] = useState(0)
-  const [otherReviews, setOtherReviews] = useState<OtherReview[] | null>(null)
-  const key = matchKey(book)
-  useEffect(() => {
-    if (!others || readOnly) return
-    let alive = true
-    others.count(key).then((n) => alive && setOthersCount(n)).catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [others, key, readOnly])
-
-  const otherPages: PageSpec[] = useMemo(() => {
-    if (!otherReviews) return []
-    const p: PageSpec[] = otherReviews.map((r) => ({ kind: 'other', review: r }))
-    if (p.length % 2 === 0) p.push({ kind: 'blank' })
-    p.push({ kind: 'end' })
-    return p
-  }, [otherReviews])
+  // ---- 見開きの先のページ (なし) ----
+  const otherPages: PageSpec[] = useMemo(() => [], [])
   const spreadCount = 1 + otherPages.length / 2
 
   const spreadPages = (k: number): [PageSpec, PageSpec] =>
@@ -174,48 +152,6 @@ export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, others, 
     }
   }, [spread, angle, reduced])
 
-  const openOthers = useCallback(async () => {
-    if (!others) return
-    let list = otherReviews
-    if (!list) {
-      try {
-        list = await others.list(key)
-      } catch {
-        list = []
-      }
-      setOtherReviews(list)
-    }
-    if (list.length) {
-      if (mobile) {
-        requestAnimationFrame(() => pagerRef.current?.scrollTo({ left: pagerRef.current.clientWidth, behavior: reduced ? 'auto' : 'smooth' }))
-      } else {
-        // 状態を反映してからめくる
-        setTimeout(() => void flipToRef.current(1), 30)
-      }
-    }
-  }, [others, otherReviews, key, mobile, reduced])
-  const flipToRef = useRef(flipTo)
-  flipToRef.current = flipTo
-
-  const showToast = useUi((s) => s.showToast)
-  const onMute = useCallback(
-    async (r: OtherReview) => {
-      if (!others) return
-      await others.mute(r.reviewId)
-      setOtherReviews((l) => l?.filter((x) => x.reviewId !== r.reviewId && x.displayName !== r.displayName) ?? null)
-      showToast({ message: 'この人の感想を表示しないようにしました' })
-    },
-    [others, showToast],
-  )
-  const onReport = useCallback(
-    async (r: OtherReview) => {
-      if (!others) return
-      await others.report(r.reviewId, 'inappropriate')
-      showToast({ message: '報告しました。確認します' })
-    },
-    [others, showToast],
-  )
-
   // ---- キー操作 ----
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -259,13 +195,9 @@ export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, others, 
             interactive={interactive}
             readOnly={readOnly}
             hideReview={hideReview}
-            othersCount={othersCount}
-            onOthers={others && !readOnly ? () => void openOthers() : undefined}
             autoFocus={fresh}
           />
         )
-      case 'other':
-        return <OtherReviewPage review={spec.review} onMute={interactive ? onMute : undefined} onReport={interactive ? onReport : undefined} />
       case 'end':
         return <EndPage onBack={interactive ? () => (mobile ? pagerRef.current?.scrollTo({ left: 0, behavior: 'smooth' }) : void backToMine()) : undefined} />
       case 'blank':
@@ -317,7 +249,7 @@ export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, others, 
   // ---- スマホ ----
   const pagerRef = useRef<HTMLDivElement>(null)
   const [pagerIdx, setPagerIdx] = useState(0)
-  const mobilePages: PageSpec[] = otherReviews?.length
+  const mobilePages: PageSpec[] = otherPages.length
     ? [{ kind: 'review' }, ...otherPages.filter((p) => p.kind !== 'blank')]
     : [{ kind: 'review' }, { kind: 'endpaper' }]
   const dragY = useRef<{ y: number; id: number } | null>(null)

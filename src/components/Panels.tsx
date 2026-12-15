@@ -1,16 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Sheet } from './Sheet'
-import { SORT_LABEL, type SortMode, type Visibility } from '../types'
+import { SORT_LABEL, type SortMode } from '../types'
 import { useUi } from '../store/ui'
-import { CLOUD_ENABLED, IS_ARTIFACT } from '../config'
+import { CLOUD_ENABLED } from '../config'
 import { db, storageMode } from '../db/schema'
-import { getSettings, saveSettings } from '../db/repo'
 import { backupFileName, exportBackup, importBackup } from '../db/backup'
 import { placeSamples } from '../lib/samples'
 import { useSync, syncNow } from '../sync/engine'
 import { signInWithEmail, signInWithGoogle, signOut, useAuth } from '../cloud/auth'
-import { createShare, listShares, revokeShare, listSavedShares, forgetSavedShare, type ShareRow, type SavedShareRow, saveDisplayName } from '../cloud/shares'
 import { saveFile } from '../lib/download'
 
 // ---------- 並べ方 ----------
@@ -75,138 +73,8 @@ export function FilterPanel({ onClose }: { onClose: () => void }) {
   )
 }
 
-// ---------- 共有 ----------
-export function SharePanel({ onClose }: { onClose: () => void }) {
-  const userId = useAuth((s) => s.userId)
-  const [shares, setShares] = useState<ShareRow[] | null>(null)
-  const [include, setInclude] = useState(false)
-  const [msg, setMsg] = useState('')
-  const reload = () => listShares().then(setShares).catch((e) => setMsg(String(e.message ?? e)))
-  useEffect(() => {
-    if (userId) void reload()
-  }, [userId])
-
-  if (!CLOUD_ENABLED) {
-    return (
-      <Sheet title="共有" onClose={onClose}>
-        {IS_ARTIFACT ? (
-          <p>
-            この版は claude.ai の中で動いています。本棚を人に見せるリンクは、Cloudflare で公開する版でログインすると発行できます。
-          </p>
-        ) : (
-          <p>共有リンクを発行するには、クラウド (Supabase) の設定とログインが必要です。この版にはまだ設定がありません。</p>
-        )}
-      </Sheet>
-    )
-  }
-  if (!userId) {
-    return (
-      <Sheet title="共有" onClose={onClose}>
-        <p>共有リンクの発行にはログインが必要です。設定からログインしてください。</p>
-        <div className="row-end">
-          <button type="button" className="ink-btn solid" onClick={() => useUi.getState().setPanel('settings')}>
-            設定を開く
-          </button>
-        </div>
-      </Sheet>
-    )
-  }
-  const active = shares?.filter((s) => !s.revoked_at) ?? []
-  const link = (slug: string) => `${location.origin}/s/${slug}`
-  return (
-    <Sheet title="本棚を見せるリンク" onClose={onClose}>
-      <p className="muted">リンクを開いた人は、ログインなしで本棚を読むだけの状態で見られます。検索エンジンには載りません。</p>
-      {active.map((s) => (
-        <div key={s.id} className="notice">
-          <div style={{ overflowWrap: 'anywhere', fontFamily: 'monospace' }}>{link(s.slug)}</div>
-          <div className="muted">{s.include_reviews ? '感想も見せる' : '本の並びだけ'}</div>
-          <div className="row-end" style={{ justifyContent: 'flex-start', marginTop: 6 }}>
-            <button
-              type="button"
-              className="ink-btn"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(link(s.slug))
-                  setMsg('リンクをコピーしました')
-                } catch {
-                  setMsg('コピーできませんでした。上のリンクを選んでコピーしてください')
-                }
-              }}
-            >
-              リンクをコピー
-            </button>
-            <button type="button" className="ink-btn danger" onClick={async () => { await revokeShare(s.id); await reload(); setMsg('リンクを止めました') }}>
-              リンクを止める
-            </button>
-          </div>
-        </div>
-      ))}
-      <h3>新しいリンクを発行する</h3>
-      <div className="option-list">
-        <button type="button" aria-pressed={!include} onClick={() => setInclude(false)}>
-          本の並びだけ
-        </button>
-        <button type="button" aria-pressed={include} onClick={() => setInclude(true)}>
-          感想も見せる
-        </button>
-      </div>
-      <div className="row-end">
-        <button
-          type="button"
-          className="ink-btn solid"
-          onClick={async () => {
-            try {
-              syncNow()
-              await createShare(include)
-              await reload()
-              setMsg('リンクを発行しました')
-            } catch (e) {
-              setMsg(e instanceof Error ? e.message : '発行できませんでした')
-            }
-          }}
-        >
-          発行する
-        </button>
-      </div>
-      {msg && <p className="notice" role="status">{msg}</p>}
-    </Sheet>
-  )
-}
-
-// ---------- 覚えた本棚 ----------
-export function SavedSharesPanel({ onClose }: { onClose: () => void }) {
-  const [rows, setRows] = useState<SavedShareRow[] | null>(null)
-  useEffect(() => {
-    void listSavedShares().then(setRows).catch(() => setRows([]))
-  }, [])
-  return (
-    <Sheet title="覚えた本棚" onClose={onClose}>
-      {!rows ? (
-        <p className="muted">読み込んでいます…</p>
-      ) : rows.length === 0 ? (
-        <p className="muted">まだありません。ほかの人の共有リンクを開いて「この本棚を覚えておく」を押すと、ここに並びます。</p>
-      ) : (
-        <div className="option-list">
-          {rows.map((r) => (
-            <div key={r.share_id} style={{ display: 'flex', gap: 8 }}>
-              <button type="button" style={{ flex: 1 }} onClick={() => (location.href = `/s/${r.slug}`)}>
-                <span>{r.display_name || '名前のない本棚'}</span>
-                <small>{r.revoked ? '公開をやめています' : '開く'}</small>
-              </button>
-              <button type="button" className="ink-btn" onClick={async () => { await forgetSavedShare(r.share_id); setRows((x) => x?.filter((y) => y.share_id !== r.share_id) ?? null) }}>
-                忘れる
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </Sheet>
-  )
-}
-
 // ---------- 設定 ----------
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
-  const settings = useLiveQuery(getSettings, [])
   const count = useLiveQuery(() => db.items.filter((i) => !i.deletedAt).count(), [])
   const sync = useSync()
   const auth = useAuth()
@@ -262,27 +130,6 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           {auth.userId ? (
             <>
               <p className="muted">{auth.email ?? 'ログイン中'} でログインしています。別の端末でも同じ本棚が開けます。</p>
-              <div className="form-grid">
-                <label htmlFor="dn">表示名</label>
-                <input
-                  id="dn"
-                  className="paper-input"
-                  defaultValue={settings?.displayName ?? ''}
-                  placeholder="公開した感想に出る名前"
-                  onBlur={async (e) => {
-                    await saveSettings({ displayName: e.target.value.trim() })
-                    await saveDisplayName(e.target.value.trim())
-                  }}
-                />
-                <label>新しい感想</label>
-                <div className="option-list" style={{ gridTemplateColumns: '1fr 1fr' }}>
-                  {(['private', 'public'] as Visibility[]).map((v) => (
-                    <button key={v} type="button" aria-pressed={settings?.defaultVisibility === v} onClick={() => void saveSettings({ defaultVisibility: v })} style={{ justifyContent: 'center' }}>
-                      {v === 'private' ? '非公開で書く' : '公開で書く'}
-                    </button>
-                  ))}
-                </div>
-              </div>
               <div className="row-end">
                 <button type="button" className="ink-btn" onClick={() => syncNow()}>
                   いま同期する
@@ -294,7 +141,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
             </>
           ) : (
             <>
-              <p className="muted">ログインすると、別の端末でも同じ本棚を開けて、共有リンクも発行できます。ログインしなくても使えます。</p>
+              <p className="muted">ログインすると、別の端末でも同じ本棚を開けます。ログインしなくても使えます。</p>
               <form
                 className="search-box"
                 onSubmit={async (e) => {

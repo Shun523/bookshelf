@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUi, filterActive } from '../store/ui'
-import { CLOUD_ENABLED } from '../config'
-import { useAuth } from '../cloud/auth'
 import { SORT_LABEL } from '../types'
 
 interface Props {
@@ -15,7 +13,6 @@ export function TopBoard({ name, readOnly, extra }: Props) {
   const setPanel = useUi((s) => s.setPanel)
   const filter = useUi((s) => s.filter)
   const sortMode = useUi((s) => s.sortMode)
-  const userId = useAuth((s) => s.userId)
   const [menu, setMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -52,11 +49,6 @@ export function TopBoard({ name, readOnly, extra }: Props) {
         <button type="button" className="tool wide" onClick={() => setPanel('sort')} title={SORT_LABEL[sortMode]}>
           並べ方
         </button>
-        {!readOnly && (
-          <button type="button" className="tool wide" onClick={() => setPanel('share')}>
-            共有
-          </button>
-        )}
         <div className="rel" ref={menuRef}>
           <button type="button" className="tool icon" aria-label="メニュー" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
             ☰
@@ -70,18 +62,8 @@ export function TopBoard({ name, readOnly, extra }: Props) {
                 <button type="button" role="menuitem" onClick={() => go('sort')}>
                   並べ方（{SORT_LABEL[sortMode]}）
                 </button>
-                {!readOnly && (
-                  <button type="button" role="menuitem" onClick={() => go('share')}>
-                    共有
-                  </button>
-                )}
                 <hr />
               </div>
-              {CLOUD_ENABLED && userId && (
-                <button type="button" role="menuitem" onClick={() => go('saved')}>
-                  覚えた本棚
-                </button>
-              )}
               {readOnly ? (
                 <button type="button" role="menuitem" onClick={() => (location.href = '/')}>
                   自分の本棚へ

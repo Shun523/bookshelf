@@ -6,21 +6,17 @@ import { Bookcase } from './components/Bookcase'
 import { TopBoard } from './components/TopBoard'
 import { OpenBook } from './components/OpenBook'
 import { AddBookPanel } from './components/AddBookPanel'
-import { FilterPanel, SavedSharesPanel, SettingsPanel, SharePanel, SortPanel } from './components/Panels'
+import { FilterPanel, SettingsPanel, SortPanel } from './components/Panels'
 import { EditBiblio } from './components/EditBiblio'
 import { ToastHost } from './components/Toast'
 import { removeFromShelf, restoreToShelf } from './db/repo'
-import { othersApi } from './api/others'
-import { SharedView } from './components/SharedView'
-import { CLOUD_ENABLED } from './config'
 import { placeSamples } from './lib/samples'
 
 export function App() {
   const reduced = usePrefersReducedMotion()
-  const shared = CLOUD_ENABLED ? /^\/s\/([a-z0-9]{6,32})\/?$/.exec(location.pathname)?.[1] : undefined
   return (
     <MotionConfig reducedMotion="user">
-      {shared ? <SharedView slug={shared} reduced={reduced} /> : <MyShelf reduced={reduced} />}
+      <MyShelf reduced={reduced} />
       <ToastHost />
     </MotionConfig>
   )
@@ -103,7 +99,6 @@ function MyShelf({ reduced }: { reduced: boolean }) {
           readOnly={false}
           fresh={openFresh}
           reduced={reduced}
-          others={othersApi}
           onClosed={onClosed}
           onEdit={() => setEdit(openEntry.item.id)}
           onRemove={() => {
@@ -117,9 +112,7 @@ function MyShelf({ reduced }: { reduced: boolean }) {
       {panel === 'add' && <AddBookPanel onClose={() => setPanel(null)} onAdded={onAdded} />}
       {panel === 'sort' && <SortPanel onClose={() => setPanel(null)} />}
       {panel === 'filter' && <FilterPanel onClose={() => setPanel(null)} />}
-      {panel === 'share' && <SharePanel onClose={() => setPanel(null)} />}
       {panel === 'settings' && <SettingsPanel onClose={() => setPanel(null)} />}
-      {panel === 'saved' && <SavedSharesPanel onClose={() => setPanel(null)} />}
     </div>
   )
 }

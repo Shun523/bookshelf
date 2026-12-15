@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Book, OtherReview, ShelfEntry, Status } from '../types'
+import type { Book, ShelfEntry, Status } from '../types'
 import { STATUSES, STATUS_LABEL } from '../types'
 import { Stars } from './Stars'
 import { formatJaDate, formatShortDate, todayLocal } from '../lib/dates'
 import { saveReview, setFinishedOn, setRating, setStatus } from '../db/repo'
-import { CLOUD_ENABLED } from '../config'
 
 interface PageProps {
   entry: ShelfEntry
@@ -131,10 +130,8 @@ export function ReviewPage({
   interactive,
   readOnly,
   hideReview,
-  othersCount,
-  onOthers,
   autoFocus,
-}: PageProps & { othersCount: number; onOthers?: () => void; autoFocus?: boolean }) {
+}: PageProps & { autoFocus?: boolean }) {
   const it = entry.item
   const review = entry.review
   const [text, setText] = useState(review?.body ?? '')
@@ -206,79 +203,7 @@ export function ReviewPage({
         )}
       </div>
       <div className="page-foot">
-        {can && CLOUD_ENABLED && (
-          <>
-            <label className="chip-toggle">
-              <input
-                type="checkbox"
-                checked={review?.visibility === 'public'}
-                onChange={(e) => void saveReview(it.id, { visibility: e.target.checked ? 'public' : 'private' })}
-              />
-              公開する
-            </label>
-            <label className="chip-toggle">
-              <input
-                type="checkbox"
-                checked={!!review?.hasSpoiler}
-                onChange={(e) => void saveReview(it.id, { hasSpoiler: e.target.checked })}
-              />
-              ネタバレあり
-            </label>
-          </>
-        )}
         <span className="date">{formatShortDate(review?.writtenOn)}</span>
-      </div>
-      {othersCount > 0 && onOthers && (
-        <button type="button" className="others-btn" onClick={onOthers} tabIndex={interactive ? 0 : -1}>
-          ほかの人の感想を読む（{othersCount}人）
-        </button>
-      )}
-    </div>
-  )
-}
-
-/** 他人の感想 1ページに1人 */
-export function OtherReviewPage({
-  review,
-  onMute,
-  onReport,
-}: {
-  review: OtherReview
-  onMute?: (r: OtherReview) => void
-  onReport?: (r: OtherReview) => void
-}) {
-  const [reveal, setReveal] = useState(false)
-  const hidden = review.hasSpoiler && !reveal
-  return (
-    <div className="page-inner">
-      <div className="other-name">{review.displayName || '名前のない読み手'}</div>
-      <div className="other-meta">
-        <Stars value={review.rating} size={16} />
-        {review.finishedOn && <span>{formatJaDate(review.finishedOn)} 読了</span>}
-        {review.fromSavedShare && <span className="fromshare">本棚を覚えている人</span>}
-      </div>
-      {review.hasSpoiler && !reveal && <div className="spoiler-note">ネタバレがあります。本文を押すと表示します。</div>}
-      <div
-        className={`other-body${hidden ? ' spoiler' : ''}`}
-        onClick={() => setReveal(true)}
-        role={hidden ? 'button' : undefined}
-        tabIndex={hidden ? 0 : undefined}
-        onKeyDown={(e) => hidden && (e.key === 'Enter' || e.key === ' ') && setReveal(true)}
-        aria-label={hidden ? 'ネタバレを表示する' : undefined}
-      >
-        {review.body}
-      </div>
-      <div className="mini-links">
-        {onMute && (
-          <button type="button" onClick={() => onMute(review)}>
-            この人の感想を表示しない
-          </button>
-        )}
-        {onReport && (
-          <button type="button" onClick={() => onReport(review)}>
-            報告する
-          </button>
-        )}
       </div>
     </div>
   )

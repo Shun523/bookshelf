@@ -79,14 +79,3 @@ export interface ShelfEntry {
   review?: Review
 }
 
-/** 他人の公開感想 (サーバーから受け取る形) */
-export interface OtherReview {
-  reviewId: string
-  displayName: string
-  rating: number
-  finishedOn: string | null
-  body: string
-  hasSpoiler: boolean
-  updatedAt: string
-  fromSavedShare: boolean
-}

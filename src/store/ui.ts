@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { SortMode } from '../types'
 
-export type Panel = null | 'add' | 'sort' | 'filter' | 'share' | 'settings' | 'menu' | 'saved'
+export type Panel = null | 'add' | 'sort' | 'filter' | 'settings' | 'menu'
 
 export interface Toast {
   id: number
