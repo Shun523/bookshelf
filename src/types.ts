@@ -1,15 +1,18 @@
-export type Status = 'reading' | 'read' | 'tsundoku'
-export type SortMode = 'shelved' | 'finished' | 'author' | 'color'
+export type Status = 'reading' | 'read' | 'tsundoku' | 'paused'
+export type SortMode = 'recent' | 'shelved' | 'finished' | 'author' | 'color'
 export type Visibility = 'private' | 'public'
 export type BookSource = 'rakuten' | 'ndl' | 'google' | 'manual'
 
-export const STATUSES: Status[] = ['reading', 'read', 'tsundoku']
+/** 棚の段の並び (上から) */
+export const STATUSES: Status[] = ['reading', 'tsundoku', 'read', 'paused']
 export const STATUS_LABEL: Record<Status, string> = {
-  reading: '読んでる',
-  read: '読んだ',
-  tsundoku: '積読',
+  reading: '読書中',
+  read: '読了',
+  tsundoku: '未読',
+  paused: '中断',
 }
 export const SORT_LABEL: Record<SortMode, string> = {
+  recent: '最近読んだ順',
   shelved: '追加した順',
   finished: '読み終えた順',
   author: '著者順',
@@ -77,5 +80,43 @@ export interface ShelfEntry {
   item: ShelfItem
   book: Book
   review?: Review
+  /** 最後に読んだ・記録した日時 (ms)。記録がなければ棚に入った日時 */
+  lastActiveAt?: number
 }
 
+
+/** 読書ログ。いつ、どこまで読んだか */
+export interface ReadingLog {
+  id: string
+  itemId: string
+  bookId: string
+  /** 読んだ日 YYYY-MM-DD */
+  date: string
+  pageFrom: number | null
+  pageTo: number | null
+  /** 章や節の名前 (ページの代わりでもよい) */
+  section: string | null
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+
+export type Confidence = 1 | 2 | 3
+
+/** アウトプット。読んだところの要約や気づきを1〜2文 */
+export interface Output {
+  id: string
+  itemId: string
+  bookId: string
+  logId: string | null
+  /** 読んだ日 YYYY-MM-DD */
+  date: string
+  body: string
+  /** 自信 1〜3 (なくてもよい) */
+  confidence: Confidence | null
+  page: number | null
+  section: string | null
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}

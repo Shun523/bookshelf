@@ -16,6 +16,7 @@ export function SortPanel({ onClose }: { onClose: () => void }) {
   const sortMode = useUi((s) => s.sortMode)
   const setSort = useUi((s) => s.setSort)
   const desc: Record<SortMode, string> = {
+    recent: '最後に記録した日。左がいちばん最近',
     shelved: 'その段に入った日時。左が古く右が新しい',
     finished: '読み終えた日。左が古く右が新しい',
     author: '著者名の読み。あ行からわ行へ',

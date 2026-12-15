@@ -5,7 +5,7 @@
  */
 import type { Remote } from './engine'
 import type { SyncRecord } from './merge'
-import type { SyncTable } from '../db/schema'
+import { SYNC_TABLES, type SyncTable } from '../db/schema'
 
 interface DocSnap {
   id: string
@@ -49,7 +49,7 @@ function toRecord(s: DocSnap): SyncRecord | null {
   const d = s.data()
   if (!d) return null
   const t = d.t as SyncTable
-  if (t !== 'books' && t !== 'items' && t !== 'reviews') return null
+  if (!SYNC_TABLES.includes(t)) return null
   if (typeof d.id !== 'string' || typeof d.u !== 'number' || typeof d.d !== 'string') return null
   try {
     return { table: t, id: d.id, updatedAt: d.u, data: JSON.parse(d.d) }

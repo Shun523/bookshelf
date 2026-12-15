@@ -1,7 +1,8 @@
 import Dexie, { type Table, type DexieOptions } from 'dexie'
-import type { Book, Review, ShelfItem } from '../types'
+import type { Book, Output, ReadingLog, Review, ShelfItem } from '../types'
 
-export type SyncTable = 'books' | 'items' | 'reviews'
+export type SyncTable = 'books' | 'items' | 'reviews' | 'logs' | 'outputs'
+export const SYNC_TABLES: SyncTable[] = ['books', 'items', 'reviews', 'logs', 'outputs']
 
 export interface OutboxEntry {
   key: string // `${table}:${id}`
@@ -19,6 +20,8 @@ export class HondanaDB extends Dexie {
   books!: Table<Book, string>
   items!: Table<ShelfItem, string>
   reviews!: Table<Review, string>
+  logs!: Table<ReadingLog, string>
+  outputs!: Table<Output, string>
   outbox!: Table<OutboxEntry, string>
   meta!: Table<MetaEntry, string>
 
@@ -30,6 +33,11 @@ export class HondanaDB extends Dexie {
       reviews: 'id, bookId, updatedAt',
       outbox: 'key, at',
       meta: 'key',
+    })
+    // 2: 読書ログとアウトプット
+    this.version(2).stores({
+      logs: 'id, itemId, updatedAt',
+      outputs: 'id, itemId, createdAt, updatedAt',
     })
   }
 }

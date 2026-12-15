@@ -40,8 +40,8 @@ describe('画面', () => {
     await wait(800)
     if (!document.body.textContent) console.log('HTML:', host.innerHTML.slice(0, 500))
     expect(document.body.textContent).toContain('まだ本がありません')
-    expect(document.body.textContent).toContain('読んでる')
-    expect(document.body.textContent).toContain('積読')
+    expect(document.body.textContent).toContain('読書中')
+    expect(document.body.textContent).toContain('未読')
 
     await act(async () => byText('見本の本を並べてみる')!.click())
     await wait(2500)

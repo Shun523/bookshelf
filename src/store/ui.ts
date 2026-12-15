@@ -39,11 +39,11 @@ interface UiState {
 function loadSort(): SortMode {
   try {
     const v = localStorage.getItem('hondana.sort')
-    if (v === 'shelved' || v === 'finished' || v === 'author' || v === 'color') return v
+    if (v === 'recent' || v === 'shelved' || v === 'finished' || v === 'author' || v === 'color') return v
   } catch {
     /* 保存できない環境 */
   }
-  return 'shelved'
+  return 'recent'
 }
 
 export const useUi = create<UiState>((set) => ({

@@ -1,10 +1,23 @@
-import { db, type SyncTable } from './schema'
+import { db, SYNC_TABLES, type SyncTable } from './schema'
 import { incomingWins, type SyncRecord } from '../sync/merge'
 import { emitLocalChange } from './changes'
 
-function tableOf(t: SyncTable) {
-  return t === 'books' ? db.books : t === 'items' ? db.items : db.reviews
+export function tableOf(t: SyncTable) {
+  switch (t) {
+    case 'books':
+      return db.books
+    case 'items':
+      return db.items
+    case 'reviews':
+      return db.reviews
+    case 'logs':
+      return db.logs
+    case 'outputs':
+      return db.outputs
+  }
 }
+
+const allTables = () => [db.books, db.items, db.reviews, db.logs, db.outputs, db.outbox]
 
 /**
  * 外から来た記録 (クラウド・バックアップ) を取り込む。
@@ -13,8 +26,9 @@ function tableOf(t: SyncTable) {
  */
 export async function applyRecords(records: SyncRecord[], opts: { enqueueApplied?: boolean } = {}) {
   let applied = 0
-  await db.transaction('rw', [db.books, db.items, db.reviews, db.outbox], async () => {
+  await db.transaction('rw', allTables(), async () => {
     for (const r of records) {
+      if (!SYNC_TABLES.includes(r.table)) continue
       const table = tableOf(r.table)
       const local = (await table.get(r.id)) as { updatedAt: number } | undefined
       if (incomingWins(local, r)) {
@@ -37,6 +51,10 @@ export async function readOutbox(limit = 200): Promise<{ keys: string[]; records
   const keys: string[] = []
   const stamps = new Map<string, number>()
   for (const e of entries) {
+    if (!SYNC_TABLES.includes(e.table)) {
+      keys.push(e.key)
+      continue
+    }
     const row = (await tableOf(e.table).get(e.id)) as ({ updatedAt: number } & Record<string, unknown>) | undefined
     keys.push(e.key)
     if (!row) continue
@@ -48,10 +66,14 @@ export async function readOutbox(limit = 200): Promise<{ keys: string[]; records
 
 /** 送り終えた記録を予定から外す (送る間に変わった記録は残す) */
 export async function clearOutbox(keys: string[], stamps: Map<string, number>) {
-  await db.transaction('rw', [db.books, db.items, db.reviews, db.outbox], async () => {
+  await db.transaction('rw', allTables(), async () => {
     for (const key of keys) {
       const [table, ...rest] = key.split(':')
       const id = rest.join(':')
+      if (!SYNC_TABLES.includes(table as SyncTable)) {
+        await db.outbox.delete(key)
+        continue
+      }
       const row = (await tableOf(table as SyncTable).get(id)) as { updatedAt: number } | undefined
       const sent = stamps.get(key)
       if (!row || sent === undefined || row.updatedAt <= sent) await db.outbox.delete(key)
@@ -62,7 +84,7 @@ export async function clearOutbox(keys: string[], stamps: Map<string, number>) {
 /** 全記録を取り出す (バックアップ・初回の送信用) */
 export async function allRecords(): Promise<SyncRecord[]> {
   const out: SyncRecord[] = []
-  for (const t of ['books', 'items', 'reviews'] as SyncTable[]) {
+  for (const t of SYNC_TABLES) {
     const rows = (await tableOf(t).toArray()) as unknown as ({ id: string; updatedAt: number } & Record<string, unknown>)[]
     for (const r of rows) out.push({ table: t, id: r.id, updatedAt: r.updatedAt, data: r })
   }

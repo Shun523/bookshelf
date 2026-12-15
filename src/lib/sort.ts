@@ -20,6 +20,9 @@ function tie(a: ShelfEntry, b: ShelfEntry): number {
 export function sortEntries(entries: ShelfEntry[], mode: SortMode): ShelfEntry[] {
   const list = [...entries]
   switch (mode) {
+    case 'recent':
+      // 最近読んだ本を左に
+      return list.sort((a, b) => (b.lastActiveAt ?? b.item.shelvedAt) - (a.lastActiveAt ?? a.item.shelvedAt) || tie(a, b))
     case 'shelved':
       return list.sort(tie)
     case 'finished':
