@@ -131,7 +131,9 @@ export function ReviewPage({
   readOnly,
   hideReview,
   autoFocus,
-}: PageProps & { autoFocus?: boolean }) {
+  recordCount,
+  onRecords,
+}: PageProps & { autoFocus?: boolean; recordCount?: number; onRecords?: () => void }) {
   const it = entry.item
   const review = entry.review
   const [text, setText] = useState(review?.body ?? '')
@@ -204,6 +206,11 @@ export function ReviewPage({
       </div>
       <div className="page-foot">
         <span className="date">{formatShortDate(review?.writtenOn)}</span>
+        {onRecords && (
+          <button type="button" className="link-btn to-records" onClick={onRecords}>
+            読書の記録とアウトプット{recordCount ? `（${recordCount}件）` : ''} →
+          </button>
+        )}
       </div>
     </div>
   )

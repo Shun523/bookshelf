@@ -8,7 +8,7 @@ import {
 import { exportBackup, importBackup, parseBackup } from '../src/db/backup'
 import { readOutbox } from '../src/db/apply'
 import {
-  autofill, currentPage, planLog, progress, percentLabel, pickDefaultBook, timeline, rangeLabel, latestLog,
+  autofill, currentPage, planLog, readingStats, groupByDate, progress, percentLabel, pickDefaultBook, timeline, rangeLabel, latestLog,
 } from '../src/lib/reading'
 import { sortEntries } from '../src/lib/sort'
 import type { ReadingLog, ShelfEntry } from '../src/types'
@@ -69,6 +69,20 @@ describe('進み具合と自動入力 (純粋な計算)', () => {
   it('最近読んだ順は最近の本が左', () => {
     const e = (id: string, t: number) => ({ item: { id, status: 'reading', shelvedAt: 0 }, book: {}, lastActiveAt: t }) as unknown as ShelfEntry
     expect(sortEntries([e('a', 1), e('b', 3), e('c', 2)], 'recent').map((x) => x.item.id)).toEqual(['b', 'c', 'a'])
+  })
+})
+
+describe('振り返り', () => {
+  it('読んだ日数と期間、日ごとのまとまり', () => {
+    const logs = [log({ date: '2026-12-01', pageTo: 10 }), log({ date: '2026-12-03', pageTo: 20, createdAt: 5 })]
+    const outputs = [
+      { id: 'o1', itemId: 'i', bookId: 'b', logId: null, date: '2026-12-03', body: 'x', confidence: null, page: 20, section: null, createdAt: 6, updatedAt: 6, deletedAt: null },
+      { id: 'o2', itemId: 'i', bookId: 'b', logId: null, date: '2026-12-05', body: 'y', confidence: 3 as const, page: null, section: null, createdAt: 7, updatedAt: 7, deletedAt: null },
+      { id: 'o3', itemId: 'i', bookId: 'b', logId: null, date: '2026-12-09', body: 'z', confidence: null, page: null, section: null, createdAt: 8, updatedAt: 8, deletedAt: 9 },
+    ]
+    expect(readingStats(logs, outputs)).toEqual({ days: 3, outputs: 2, firstDate: '2026-12-01', lastDate: '2026-12-05' })
+    const g = groupByDate(timeline(logs, outputs))
+    expect(g.map((x) => [x.date, x.items.length])).toEqual([['2026-12-01', 1], ['2026-12-03', 2], ['2026-12-05', 1]])
   })
 })
 

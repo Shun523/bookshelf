@@ -149,4 +149,42 @@ describe('画面', () => {
     // 前回のページが入っている
     expect((document.querySelector('input[aria-label="どこまで読んだか（ページ）"]') as HTMLInputElement).value).toBe('42')
   })
+
+  it('机のカードから開くと、その本のアウトプットが古い順に並ぶ', async () => {
+    const card = [...document.querySelectorAll('.desk-open')].find((b) => b.textContent?.includes('山月記')) as HTMLButtonElement
+    expect(card).toBeTruthy()
+    await act(async () => card.click())
+    await wait(6000)
+    const text = document.querySelector('.spread')?.textContent ?? ''
+    expect(text).toContain('読書の記録')
+    expect(text).toContain('読んだ日2日')
+    const outs = [...document.querySelectorAll('.tl-out p')].map((p) => p.textContent)
+    const a = outs.findIndex((t) => t?.startsWith('李徴は役人'))
+    const b = outs.findIndex((t) => t?.startsWith('虎になった'))
+    expect(a).toBeGreaterThanOrEqual(0)
+    expect(b).toBeGreaterThan(a)
+
+    // 直す
+    const fix = [...document.querySelectorAll('.tl-out')].find((li) => li.textContent?.includes('虎になった'))!.querySelector('button') as HTMLButtonElement
+    await act(async () => fix.click())
+    const ta = document.querySelector('textarea[aria-label="アウトプットを直す"]') as HTMLTextAreaElement
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+      set.call(ta, '虎になったのは、自尊心と羞恥心のせいだと李徴は言う。')
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => document.querySelector<HTMLButtonElement>('.tl-out.editing .ink-btn.solid')!.click())
+    await wait(300)
+    expect((await db.outputs.toArray()).some((o) => o.body === '虎になったのは、自尊心と羞恥心のせいだと李徴は言う。')).toBe(true)
+
+    // 消して、元に戻す
+    const fix2 = [...document.querySelectorAll('.tl-out')].find((li) => li.textContent?.includes('李徴は役人'))!.querySelector('button') as HTMLButtonElement
+    await act(async () => fix2.click())
+    await act(async () => document.querySelector<HTMLButtonElement>('.tl-out.editing .ink-btn.danger')!.click())
+    await wait(300)
+    expect(document.querySelector('.spread')?.textContent).not.toContain('李徴は役人')
+    await act(async () => byText('元に戻す')!.click())
+    await wait(300)
+    expect(document.querySelector('.spread')?.textContent).toContain('李徴は役人')
+  }, 30000)
 })

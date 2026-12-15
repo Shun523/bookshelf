@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Sheet } from './Sheet'
 import { addOutput, loadLogs } from '../db/repo'
-import { autofill, percentLabel, pickDefaultBook, progress } from '../lib/reading'
+import { CONFIDENCE_LABEL, autofill, percentLabel, pickDefaultBook, progress } from '../lib/reading'
 import { appendDictation, useSpeech } from '../lib/speech'
 import { releaseKeyboardPrimer } from '../lib/keyboard'
 import { effectiveBook } from '../lib/effective'
@@ -10,11 +10,7 @@ import { useUi } from '../store/ui'
 import { STATUS_LABEL, type Confidence, type ShelfEntry } from '../types'
 
 const DRAFT_KEY = 'hondana.draft'
-const CONFIDENCE: { v: Confidence; label: string }[] = [
-  { v: 1, label: 'あやふや' },
-  { v: 2, label: 'だいたい' },
-  { v: 3, label: '説明できる' },
-]
+const CONFIDENCE: { v: Confidence; label: string }[] = ([1, 2, 3] as Confidence[]).map((v) => ({ v, label: CONFIDENCE_LABEL[v] }))
 
 function readDraft(): string {
   try {
@@ -116,7 +112,7 @@ export function RecordPanel({ entries, onClose, onAddBook }: Props) {
 
   if (!entries.length) {
     return (
-      <Sheet title="記録する" onClose={onClose}>
+      <Sheet title="記録する" onClose={onClose} z={130}>
         <p>まず本を1冊、本棚に入れてください。</p>
         <div className="page-actions">
           <button type="button" className="ink-btn solid" onClick={onAddBook}>
@@ -128,7 +124,7 @@ export function RecordPanel({ entries, onClose, onAddBook }: Props) {
   }
 
   return (
-    <Sheet title="記録する" onClose={onClose} className="record-wrap" focus="textarea">
+    <Sheet title="記録する" onClose={onClose} className="record-wrap" focus="textarea" z={130}>
       <div className="book-chips" role="radiogroup" aria-label="どの本の記録か">
         {choices.map((e) => {
           const b = effectiveBook(e)

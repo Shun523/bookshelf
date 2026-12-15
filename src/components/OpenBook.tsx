@@ -6,6 +6,9 @@ import { spineLook } from '../lib/spine'
 import { SpineFace } from './Spine'
 import { CoverFace } from './Cover'
 import { EndPage, EndpaperPage, ReviewPage } from './Pages'
+import { ProgressPage, TimelinePage } from './RecordPages'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { loadLogs, loadOutputs } from '../db/repo'
 import { useUi } from '../store/ui'
 
 type Phase = 'in' | 'cover' | 'opening' | 'open' | 'closing' | 'out'
@@ -19,6 +22,8 @@ interface Props {
   onClosed: () => void
   onEdit: () => void
   onRemove: () => void
+  /** 'records': 開いたら記録とアウトプットのページへ進む */
+  startAt?: 'review' | 'records'
 }
 
 type PageSpec =
@@ -26,6 +31,8 @@ type PageSpec =
   | { kind: 'review' }
   | { kind: 'end' }
   | { kind: 'blank' }
+  | { kind: 'progress' }
+  | { kind: 'timeline' }
 
 function useWindowSize() {
   const [s, setS] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
@@ -39,7 +46,7 @@ function useWindowSize() {
 
 const EASE = [0.32, 0.72, 0.24, 1] as const
 
-export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, onClosed, onEdit, onRemove }: Props) {
+export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, onClosed, onEdit, onRemove, startAt = 'review' }: Props) {
   const book = effectiveBook(entry)
   const look = spineLook(book)
   const { w: vw, h: vh } = useWindowSize()
@@ -100,8 +107,10 @@ export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, onClosed
     if (phase === 'open') setPhase('closing')
   }, [phase, reduced, onClosed])
 
-  // ---- 見開きの先のページ (なし) ----
-  const otherPages: PageSpec[] = useMemo(() => [], [])
+  // ---- 見開きの先のページ: 読書の記録とアウトプット ----
+  const logs = useLiveQuery(() => loadLogs(id), [id]) ?? []
+  const outputs = useLiveQuery(() => loadOutputs(id), [id]) ?? []
+  const otherPages: PageSpec[] = useMemo(() => [{ kind: 'progress' }, { kind: 'timeline' }], [])
   const spreadCount = 1 + otherPages.length / 2
 
   const spreadPages = (k: number): [PageSpec, PageSpec] =>
@@ -196,8 +205,14 @@ export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, onClosed
             readOnly={readOnly}
             hideReview={hideReview}
             autoFocus={fresh}
+            recordCount={outputs.length}
+            onRecords={interactive ? () => goRecords() : undefined}
           />
         )
+      case 'progress':
+        return <ProgressPage entry={entry} book={book} logs={logs} outputs={outputs} interactive={interactive} />
+      case 'timeline':
+        return <TimelinePage entry={entry} book={book} logs={logs} outputs={outputs} interactive={interactive} compact={mobile} />
       case 'end':
         return <EndPage onBack={interactive ? () => (mobile ? pagerRef.current?.scrollTo({ left: 0, behavior: 'smooth' }) : void backToMine()) : undefined} />
       case 'blank':
@@ -249,9 +264,21 @@ export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, onClosed
   // ---- スマホ ----
   const pagerRef = useRef<HTMLDivElement>(null)
   const [pagerIdx, setPagerIdx] = useState(0)
-  const mobilePages: PageSpec[] = otherPages.length
-    ? [{ kind: 'review' }, ...otherPages.filter((p) => p.kind !== 'blank')]
-    : [{ kind: 'review' }, { kind: 'endpaper' }]
+  const mobilePages: PageSpec[] = [{ kind: 'review' }, { kind: 'timeline' }, { kind: 'progress' }, { kind: 'endpaper' }]
+  const goRecords = () => {
+    if (mobile) {
+      const el = pagerRef.current
+      el?.scrollTo({ left: el.clientWidth, behavior: reduced ? 'auto' : 'smooth' })
+    } else void flipTo(1)
+  }
+  // 机のカードやアウトプットから開いたら、記録のページへ進む
+  const started = useRef(false)
+  useEffect(() => {
+    if (phase !== 'open' || started.current || startAt !== 'records') return
+    started.current = true
+    const t = setTimeout(() => goRecords(), mobile ? 60 : 120)
+    return () => clearTimeout(t)
+  }, [phase, startAt])
   const dragY = useRef<{ y: number; id: number } | null>(null)
   const sheetY = useMotionValue(0)
 

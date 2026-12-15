@@ -1,4 +1,6 @@
-import type { Output, ReadingLog, ShelfEntry } from '../types'
+import type { Confidence, Output, ReadingLog, ShelfEntry } from '../types'
+
+export const CONFIDENCE_LABEL: Record<Confidence, string> = { 1: 'あやふや', 2: 'だいたい', 3: '説明できる' }
 
 const alive = <T extends { deletedAt: number | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
 
@@ -112,4 +114,32 @@ export function lastActivity(logs: ReadingLog[], outputs: Output[]): number | nu
   for (const l of alive(logs)) t = Math.max(t, l.createdAt, l.updatedAt)
   for (const o of alive(outputs)) t = Math.max(t, o.createdAt)
   return t || null
+}
+
+export interface ReadingStats {
+  days: number
+  outputs: number
+  firstDate: string | null
+  lastDate: string | null
+}
+
+/** 読んだ日数 (ログかアウトプットのある日)、アウトプットの数、最初と最後の日 */
+export function readingStats(logs: ReadingLog[], outputs: Output[]): ReadingStats {
+  const dates = new Set<string>()
+  for (const l of alive(logs)) dates.add(l.date)
+  const outs = alive(outputs)
+  for (const o of outs) if (o.date) dates.add(o.date)
+  const sorted = [...dates].sort()
+  return { days: sorted.length, outputs: outs.length, firstDate: sorted[0] ?? null, lastDate: sorted[sorted.length - 1] ?? null }
+}
+
+/** 流れを日ごとにまとめる */
+export function groupByDate(entries: TimelineEntry[]): { date: string; items: TimelineEntry[] }[] {
+  const out: { date: string; items: TimelineEntry[] }[] = []
+  for (const e of entries) {
+    const last = out[out.length - 1]
+    if (last && last.date === e.date) last.items.push(e)
+    else out.push({ date: e.date, items: [e] })
+  }
+  return out
 }

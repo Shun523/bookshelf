@@ -27,7 +27,7 @@ export function App() {
 
 function MyShelf({ reduced }: { reduced: boolean }) {
   const entries = useEntries()
-  const { panel, setPanel, openId, openFresh, openBook, closeBook, editId, setEdit, showToast, openRecord } = useUi()
+  const { panel, setPanel, openId, openFresh, openView, openBook, closeBook, editId, setEdit, showToast, openRecord } = useUi()
   const [justAdded, setJustAdded] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const [pendingRemove, setPendingRemove] = useState<string | null>(null)
@@ -93,7 +93,7 @@ function MyShelf({ reduced }: { reduced: boolean }) {
       <div className="case-frame">
         <TopBoard name="わたしの本棚" />
         {entries.length === 0 && <Welcome onAdd={() => setPanel('add')} />}
-        <ReadingDesk entries={entries} onOpen={(id) => openBook(id)} />
+        <ReadingDesk entries={entries} onOpen={(id) => openBook(id, false, 'records')} />
         <Bookcase
           entries={entries}
           reduced={reduced}
@@ -121,6 +121,7 @@ function MyShelf({ reduced }: { reduced: boolean }) {
           entry={openEntry}
           readOnly={false}
           fresh={openFresh}
+          startAt={openView}
           reduced={reduced}
           onClosed={onClosed}
           onEdit={() => setEdit(openEntry.item.id)}

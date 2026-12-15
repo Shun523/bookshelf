@@ -25,6 +25,8 @@ interface UiState {
   openId: string | null
   /** 開くときに、すぐ感想のページを出すか (追加直後) */
   openFresh: boolean
+  /** 開いたときに出すページ */
+  openView: 'review' | 'records'
   /** 書誌を直す画面を開いている本 */
   editId: string | null
   /** 記録の画面で最初に選んでおく本 (null なら最近の本) */
@@ -33,7 +35,7 @@ interface UiState {
   setSort: (m: SortMode) => void
   setFilter: (f: Partial<Filter>) => void
   setPanel: (p: Panel) => void
-  openBook: (id: string, fresh?: boolean) => void
+  openBook: (id: string, fresh?: boolean, view?: 'review' | 'records') => void
   closeBook: () => void
   setEdit: (id: string | null) => void
   openRecord: (itemId?: string | null) => void
@@ -57,6 +59,7 @@ export const useUi = create<UiState>((set) => ({
   panel: null,
   openId: null,
   openFresh: false,
+  openView: 'review',
   editId: null,
   recordFor: null,
   toast: null,
@@ -70,7 +73,7 @@ export const useUi = create<UiState>((set) => ({
   },
   setFilter: (f) => set((s) => ({ filter: { ...s.filter, ...f } })),
   setPanel: (panel) => set({ panel }),
-  openBook: (openId, fresh = false) => set({ openId, openFresh: fresh, panel: null }),
+  openBook: (openId, fresh = false, openView = 'review') => set({ openId, openFresh: fresh, openView, panel: null }),
   closeBook: () => set({ openId: null, openFresh: false }),
   setEdit: (editId) => set({ editId }),
   openRecord: (itemId = null) => set({ panel: 'record', recordFor: itemId }),
