@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Sheet } from './Sheet'
-import { SORT_LABEL, type SortMode } from '../types'
+import { SORT_LABEL, STATUSES, STATUS_LABEL, type SortMode } from '../types'
 import { useUi } from '../store/ui'
 import { CLOUD_ENABLED } from '../config'
 import { db, storageMode } from '../db/schema'
@@ -53,6 +53,23 @@ export function FilterPanel({ onClose }: { onClose: () => void }) {
       <div className="form-grid">
         <label htmlFor="flt-q">ことば</label>
         <input id="flt-q" className="paper-input" type="search" value={filter.q} onChange={(e) => setFilter({ q: e.target.value })} placeholder="書名・著者名・出版社" />
+        <label>段</label>
+        <div className="option-list" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          {STATUSES.map((s) => {
+            const on = filter.statuses.includes(s)
+            return (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setFilter({ statuses: on ? filter.statuses.filter((x) => x !== s) : [...filter.statuses, s] })}
+                style={{ justifyContent: 'center' }}
+              >
+                {STATUS_LABEL[s]}
+              </button>
+            )
+          })}
+        </div>
         <label>評価</label>
         <div className="option-list" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
           {[0, 3, 4, 5].map((n) => (
@@ -63,7 +80,7 @@ export function FilterPanel({ onClose }: { onClose: () => void }) {
         </div>
       </div>
       <div className="row-end">
-        <button type="button" className="ink-btn" onClick={() => setFilter({ q: '', minRating: 0 })}>
+        <button type="button" className="ink-btn" onClick={() => setFilter({ q: '', minRating: 0, statuses: [] })}>
           解除する
         </button>
         <button type="button" className="ink-btn solid" onClick={onClose}>

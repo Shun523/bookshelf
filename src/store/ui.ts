@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SortMode } from '../types'
+import type { SortMode, Status } from '../types'
 
 export type Panel = null | 'add' | 'sort' | 'filter' | 'settings' | 'menu' | 'record'
 
@@ -13,6 +13,8 @@ export interface Toast {
 export interface Filter {
   q: string
   minRating: number
+  /** 見せる段 (空ならすべて) */
+  statuses: Status[]
 }
 
 interface UiState {
@@ -51,7 +53,7 @@ function loadSort(): SortMode {
 
 export const useUi = create<UiState>((set) => ({
   sortMode: loadSort(),
-  filter: { q: '', minRating: 0 },
+  filter: { q: '', minRating: 0, statuses: [] },
   panel: null,
   openId: null,
   openFresh: false,
@@ -77,5 +79,5 @@ export const useUi = create<UiState>((set) => ({
 }))
 
 export function filterActive(f: Filter) {
-  return f.q.trim() !== '' || f.minRating > 0
+  return f.q.trim() !== '' || f.minRating > 0 || f.statuses.length > 0
 }

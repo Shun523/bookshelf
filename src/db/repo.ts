@@ -1,7 +1,7 @@
 import { db, type SyncTable } from './schema'
 import { emitLocalChange } from './changes'
 import type { BiblioFields, Book, Confidence, Output, ReadingLog, Review, ShelfEntry, ShelfItem, Status, Visibility } from '../types'
-import { lastActivity, planLog } from '../lib/reading'
+import { currentPage, lastActivity, planLog } from '../lib/reading'
 import { todayLocal } from '../lib/dates'
 import { toIsbn13 } from '../lib/isbn'
 import { clothColor } from '../lib/spine'
@@ -330,8 +330,17 @@ export async function loadEntries(): Promise<ShelfEntry[]> {
   items.forEach((item, idx) => {
     const book = books[idx] ?? placeholderBook(item.bookId)
     const review = reviews[idx]
-    const last = lastActivity(logsBy.get(item.id) ?? [], outsBy.get(item.id) ?? [])
-    out.push({ item, book, review: review && !review.deletedAt ? review : undefined, lastActiveAt: Math.max(last ?? 0, item.shelvedAt) })
+    const ls = logsBy.get(item.id) ?? []
+    const os = (outsBy.get(item.id) ?? []).filter((o) => !o.deletedAt)
+    const last = lastActivity(ls, os)
+    out.push({
+      item,
+      book,
+      review: review && !review.deletedAt ? review : undefined,
+      lastActiveAt: Math.max(last ?? 0, item.shelvedAt),
+      currentPage: currentPage(ls),
+      lastOutput: os.reduce<Output | undefined>((a, o) => (!a || o.createdAt > a.createdAt ? o : a), undefined),
+    })
   })
   return out
 }

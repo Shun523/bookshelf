@@ -84,7 +84,7 @@ export function Bookcase({ entries, readOnly, reduced, hiddenId, removingId, jus
   return (
     <div ref={ref}>
       <LayoutGroup>
-        {STATUSES.map((s) => (
+        {STATUSES.filter((s) => !filter.statuses.length || filter.statuses.includes(s)).map((s) => (
           <Shelf
             key={s}
             status={s}

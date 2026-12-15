@@ -82,6 +82,10 @@ export interface ShelfEntry {
   review?: Review
   /** 最後に読んだ・記録した日時 (ms)。記録がなければ棚に入った日時 */
   lastActiveAt?: number
+  /** 最後に記録したページ */
+  currentPage?: number | null
+  /** いちばん新しいアウトプット */
+  lastOutput?: Output
 }
 
 

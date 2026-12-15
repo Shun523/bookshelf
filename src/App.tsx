@@ -9,6 +9,7 @@ import { AddBookPanel } from './components/AddBookPanel'
 import { FilterPanel, SettingsPanel, SortPanel } from './components/Panels'
 import { EditBiblio } from './components/EditBiblio'
 import { RecordPanel } from './components/RecordPanel'
+import { ReadingDesk } from './components/ReadingDesk'
 import { primeKeyboard } from './lib/keyboard'
 import { ToastHost } from './components/Toast'
 import { removeFromShelf, restoreToShelf } from './db/repo'
@@ -92,6 +93,7 @@ function MyShelf({ reduced }: { reduced: boolean }) {
       <div className="case-frame">
         <TopBoard name="わたしの本棚" />
         {entries.length === 0 && <Welcome onAdd={() => setPanel('add')} />}
+        <ReadingDesk entries={entries} onOpen={(id) => openBook(id)} />
         <Bookcase
           entries={entries}
           reduced={reduced}
@@ -145,7 +147,7 @@ function Welcome({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="welcome">
       <p className="welcome-title">まだ本がありません</p>
-      <p>読んだ本を1冊ずつ並べて、背表紙を開くと感想を書けます。</p>
+      <p>本を棚に並べて、読んだところの要約や気づきを1〜2文ずつ残していく本棚です。右下の「記録する」から、話して書くこともできます。</p>
       <div className="welcome-actions">
         <button type="button" className="ink-btn solid" onClick={onAdd}>
           1冊目を入れる

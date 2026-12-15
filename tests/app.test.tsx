@@ -48,6 +48,10 @@ describe('画面', () => {
     const spines = document.querySelectorAll('button[aria-label$="を開く"]')
     expect(spines.length).toBe(9)
     expect(document.body.textContent).not.toContain('まだ本がありません')
+    // 机に読書中の本が進み具合つきで出る
+    expect(document.querySelectorAll('.desk-card')).toHaveLength(2)
+    expect(document.body.textContent).toContain('p.24 / 250・10%')
+    expect(document.body.textContent).toContain('最近のアウトプット')
 
     const first = spines[0] as HTMLButtonElement
     await act(async () => first.click())
@@ -92,6 +96,8 @@ describe('画面', () => {
     }
     ;(window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FakeRec
 
+    const before = await db.outputs.count()
+    const logsBefore = await db.logs.count()
     await act(async () => byText('記録する')!.click())
     await wait(500)
     const ta = document.querySelector('textarea[aria-label="要約・気づき"]') as HTMLTextAreaElement
@@ -123,10 +129,13 @@ describe('画面', () => {
     })
     await act(async () => byText('残す')!.click())
     await wait(500)
-    const outs = await db.outputs.toArray()
-    expect(outs).toHaveLength(1)
-    expect(outs[0]).toMatchObject({ body: '主人公は罪を告白しない。', page: 42 })
-    expect(await db.logs.count()).toBe(1)
+    expect(await db.outputs.count()).toBe(before + 1)
+    const mine = (await db.outputs.toArray()).find((o) => o.body === '主人公は罪を告白しない。')
+    expect(mine).toMatchObject({ page: 42 })
+    // 今日のログが p.42 まで伸びる
+    const todays = (await db.logs.toArray()).filter((l) => l.itemId === mine!.itemId)
+    expect(todays.some((l) => l.pageTo === 42)).toBe(true)
+    expect(await db.logs.count()).toBeGreaterThanOrEqual(logsBefore)
     expect(document.body.textContent).toContain('記録しました')
     expect(document.querySelector('textarea[aria-label="要約・気づき"]')).toBeNull()
   })

@@ -58,6 +58,7 @@ export const ShelfBook = memo(function ShelfBook({ entry, ppm, hidden, introDela
         <div className="book-top" />
         <SpineFace book={book} look={look} width={w} height={h} status={entry.item.status} />
         {entry.item.status === 'reading' && <div className="ribbon" />}
+        {entry.item.status === 'paused' && <div className="ribbon paused" />}
       </div>
       <button
         className="hit"
