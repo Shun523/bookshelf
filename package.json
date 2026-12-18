@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "deploy": "npm run build && npx wrangler deploy"
+    "deploy": "npm run build && npx wrangler deploy",
+    "build:themes": "tsc -b && VITE_THEME=library vite build --mode artifact --outDir dist-library && VITE_THEME=cel vite build --mode artifact --outDir dist-cel && VITE_THEME=starry vite build --mode artifact --outDir dist-starry"
   },
   "dependencies": {
     "@fontsource/shippori-mincho": "^5.3.1",

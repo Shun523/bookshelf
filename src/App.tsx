@@ -14,11 +14,13 @@ import { primeKeyboard } from './lib/keyboard'
 import { ToastHost } from './components/Toast'
 import { removeFromShelf, restoreToShelf } from './db/repo'
 import { placeSamples } from './lib/samples'
+import { ThemeScene } from './components/ThemeScene'
 
 export function App() {
   const reduced = usePrefersReducedMotion()
   return (
     <MotionConfig reducedMotion="user">
+      <ThemeScene />
       <MyShelf reduced={reduced} />
       <ToastHost />
     </MotionConfig>

@@ -1,12 +1,15 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './styles/global.css'
+import './styles/themes.css'
 import { App } from './App'
 import { initDb } from './db/schema'
 import { purgeDeleted } from './db/repo'
 import { CLOUD_ENABLED } from './config'
+import { applyTheme } from './theme'
 
 async function boot() {
+  applyTheme()
   if (__ARTIFACT__) {
     // claude.ai の中では Google Fonts を読む
     const l = document.createElement('link')

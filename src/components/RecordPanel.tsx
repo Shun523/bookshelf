@@ -102,6 +102,8 @@ export function RecordPanel({ entries, onClose, onAddBook }: Props) {
     writeDraft('')
     setSaving(false)
     onClose()
+    // テーマの演出 (集中線やきらめき) の合図
+    window.dispatchEvent(new CustomEvent('hondana:recorded'))
     const where = [pageNum != null ? `p.${pageNum}` : '', percentLabel(pct)].filter(Boolean).join('・')
     showToast({
       message: `記録しました${where ? `（${where}）` : ''}`,
