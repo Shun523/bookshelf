@@ -1,27 +1,44 @@
 // 見た目のテーマ。ビルドのときに VITE_THEME で決める (比べるために ?theme= でも切り替えられる)
-export type ThemeName = 'classic' | 'library' | 'cel' | 'starry'
+export type ThemeName = 'classic' | 'sky' | 'dusk' | 'night'
 
-export const THEMES: Record<ThemeName, { label: string; themeColor: string; fonts?: string }> = {
+export interface ThemeInfo {
+  label: string
+  themeColor: string
+  /** Google Fonts の family= の並び */
+  fonts?: string
+  /** 背景に流す動画 (MotionSites の無料の背景動画)。読めないときは CSS で描いた絵のまま */
+  video?: string
+  /** 見出しの下に添える一言 */
+  tagline?: string
+}
+
+export const THEMES: Record<ThemeName, ThemeInfo> = {
   classic: { label: '木の本棚', themeColor: '#3b2414' },
-  library: {
-    label: '放課後の図書室',
-    themeColor: '#9ccbf0',
-    fonts: 'family=Zen+Maru+Gothic:wght@500;700&family=Klee+One:wght@600',
+  sky: {
+    label: '夏空',
+    themeColor: '#1d5fb0',
+    fonts: 'family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700',
+    video: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261122_033343_9a944924-7856-4b37-944c-07ab73ecf699.mp4',
+    tagline: '読んだところを、ひとことずつ空へ。',
   },
-  cel: {
-    label: 'セル画ポップ',
-    themeColor: '#3fa9f5',
-    fonts: 'family=M+PLUS+Rounded+1c:wght@500;800',
+  dusk: {
+    label: '放課後',
+    themeColor: '#1c1209',
+    fonts: 'family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700',
+    video: 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/6b0bd33e-2a03-471d-b61d-3d49f25ca16f.mp4',
+    tagline: '西日の階段で、つづきを読む。',
   },
-  starry: {
-    label: '星空と魔法の本',
-    themeColor: '#1b1740',
-    fonts: 'family=Zen+Maru+Gothic:wght@500;700',
+  night: {
+    label: '星降る丘',
+    themeColor: '#0d1730',
+    fonts: 'family=Kaisei+Decol:wght@700&family=Zen+Maru+Gothic:wght@500;700',
+    video: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260407_043131_ebe2f0b5-9acc-4a4f-b2c1-7297f1a3beb9.mp4',
+    tagline: '流れ星のように、読んだことを残す。',
   },
 }
 
 function isTheme(v: unknown): v is ThemeName {
-  return typeof v === 'string' && v in THEMES
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(THEMES, v)
 }
 
 export function currentTheme(): ThemeName {

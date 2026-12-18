@@ -8,6 +8,10 @@ import { formatShortDate } from '../lib/dates'
 import { primeKeyboard } from '../lib/keyboard'
 import { useUi } from '../store/ui'
 import type { ShelfEntry } from '../types'
+import { currentTheme } from '../theme'
+
+/** アニメ調のテーマでは下の棚にも「読書中」の見出しが立つので、机の見出しを変える */
+const DESK_TITLE = currentTheme() === 'classic' ? '読書中' : 'いま読んでいる本'
 
 /** 本棚の上の机: 読書中の本と進み具合、最近のアウトプット */
 export function ReadingDesk({ entries, onOpen }: { entries: ShelfEntry[]; onOpen: (itemId: string) => void }) {
@@ -26,7 +30,7 @@ export function ReadingDesk({ entries, onOpen }: { entries: ShelfEntry[]; onOpen
 
   return (
     <section className="desk" aria-label="読書中の本">
-      <h2 className="desk-title">読書中</h2>
+      <h2 className="desk-title">{DESK_TITLE}</h2>
       {reading.length === 0 ? (
         <p className="desk-empty">読書中の本はありません。下の棚から本を開いて「読書中」にするか、記録すると読書中に移ります。</p>
       ) : (

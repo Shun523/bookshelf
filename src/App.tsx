@@ -15,6 +15,8 @@ import { ToastHost } from './components/Toast'
 import { removeFromShelf, restoreToShelf } from './db/repo'
 import { placeSamples } from './lib/samples'
 import { ThemeScene } from './components/ThemeScene'
+import { Hero } from './components/Hero'
+import { currentTheme } from './theme'
 
 export function App() {
   const reduced = usePrefersReducedMotion()
@@ -31,6 +33,7 @@ function MyShelf({ reduced }: { reduced: boolean }) {
   const entries = useEntries()
   const { panel, setPanel, openId, openFresh, openView, openBook, closeBook, editId, setEdit, showToast, openRecord } = useUi()
   const [justAdded, setJustAdded] = useState<string | null>(null)
+  const [themed] = useState(() => currentTheme() !== 'classic')
   const [removing, setRemoving] = useState<string | null>(null)
   const [pendingRemove, setPendingRemove] = useState<string | null>(null)
 
@@ -92,7 +95,8 @@ function MyShelf({ reduced }: { reduced: boolean }) {
 
   return (
     <div className="bookcase">
-      <div className="case-frame">
+      {themed && <Hero entries={entries} />}
+      <div className="case-frame" id="shelves">
         <TopBoard name="わたしの本棚" />
         {entries.length === 0 && <Welcome onAdd={() => setPanel('add')} />}
         <ReadingDesk entries={entries} onOpen={(id) => openBook(id, false, 'records')} />

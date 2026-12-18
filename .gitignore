@@ -8,6 +8,6 @@ dist-artifact
 playwright-report
 test-results
 tsconfig.tsbuildinfo
-dist-library
-dist-cel
-dist-starry
+dist-sky
+dist-dusk
+dist-night

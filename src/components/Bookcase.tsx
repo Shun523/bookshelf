@@ -8,8 +8,14 @@ import { effectiveBook } from '../lib/effective'
 import { normalizeText } from '../lib/normalize'
 import { useElementWidth, useNearViewport, useViewportWidth } from '../hooks'
 import { useUi, filterActive, type Filter } from '../store/ui'
-import { ShelfBook, bookWidth } from './ShelfBook'
+import { ShelfBook, bookWidth, FACE_OUT } from './ShelfBook'
 import { todayLocal } from '../lib/dates'
+import { currentTheme } from '../theme'
+
+/** アニメ調のテーマでは、景色に負けないよう本を少し大きく描く */
+const BOOK_SCALE = currentTheme() === 'classic' ? 1 : 1.22
+/** 表紙を見せて並べるときの、本と本のすき間 */
+const COVER_GAP = 22
 
 interface Props {
   entries: ShelfEntry[]
@@ -57,7 +63,7 @@ export function Bookcase({ entries, readOnly, reduced, hiddenId, removingId, jus
   const sortMode = useUi((s) => s.sortMode)
   const filter = useUi((s) => s.filter)
   const vw = useViewportWidth()
-  const ppm = pxPerMm(vw)
+  const ppm = pxPerMm(vw) * BOOK_SCALE
   const ref = useRef<HTMLDivElement>(null)
   const width = useElementWidth(ref)
   const intro = useIntroOnce()
@@ -71,10 +77,10 @@ export function Bookcase({ entries, readOnly, reduced, hiddenId, removingId, jus
         sortMode,
       )
       const shown = filterActive(filter) ? list.filter((e) => matches(e, filter)) : list
-      out[s] = { all: list.length, rows: width ? packRows(shown, (e) => bookWidth(e, ppm), width - ROW_PAD) : [shown] }
+      out[s] = { all: list.length, rows: width ? packRows(shown, (e) => bookWidth(e, ppm), width - ROW_PAD - (FACE_OUT ? 48 : 0), FACE_OUT ? (vw < 600 ? 12 : COVER_GAP) : 1) : [shown] }
     }
     return out
-  }, [entries, sortMode, filter, width, ppm])
+  }, [entries, sortMode, filter, width, ppm, vw])
 
   // 立ち上がる動きの遅れ: 左から順に、全体で 0.6 秒に収める
   let counter = 0

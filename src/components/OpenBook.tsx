@@ -77,6 +77,17 @@ export function OpenBook({ entry, readOnly, hideReview, fresh, reduced, onClosed
       return { x: 0, y: window.innerHeight * 0.3, scale: 0.3, rotateY: 90, z: 0, opacity: 0 }
     }
     const scale = r.height / pageH
+    // 表紙を見せて並べた本は、表紙を正面に向けたまま持ち上げる
+    if (el instanceof HTMLElement && el.dataset.face === 'cover') {
+      return {
+        x: r.left + r.width / 2 - window.innerWidth / 2,
+        y: r.top + r.height / 2 - window.innerHeight / 2,
+        scale,
+        rotateY: 0,
+        z: 0,
+        opacity: 1,
+      }
+    }
     return {
       x: r.left + r.width / 2 - window.innerWidth / 2,
       y: r.top + r.height / 2 - window.innerHeight / 2,

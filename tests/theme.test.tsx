@@ -39,8 +39,8 @@ describe('テーマ', () => {
   })
 
   it('?theme= で切り替えられ、知らない名前は無視する', () => {
-    history.replaceState(null, '', '/?theme=cel')
-    expect(currentTheme()).toBe('cel')
+    history.replaceState(null, '', '/?theme=dusk')
+    expect(currentTheme()).toBe('dusk')
     applyTheme()
     expect(document.documentElement.classList.contains('t')).toBe(true)
     history.replaceState(null, '', '/?theme=nope')
@@ -48,15 +48,17 @@ describe('テーマ', () => {
   })
 
   it('記録すると、そのテーマの演出が出て、しばらくして消える', async () => {
-    history.replaceState(null, '', '/?theme=starry')
+    history.replaceState(null, '', '/?theme=night')
     const { container } = render(<ThemeScene />)
-    expect(container.querySelectorAll('.scene-starry .star').length).toBeGreaterThan(50)
+    const video = container.querySelector<HTMLVideoElement>('.scene-night video.scene-video')
+    expect(video?.getAttribute('src')).toMatch(/\.mp4$/)
+    expect(video?.muted).toBe(true)
     expect(container.querySelector('.burst')).toBeNull()
     act(() => {
       window.dispatchEvent(new CustomEvent('hondana:recorded'))
     })
-    expect(container.querySelector('.burst-starry .burst-circle')).not.toBeNull()
-    await act(() => new Promise((r) => setTimeout(r, 1700)))
+    expect(container.querySelector('.burst-night .burst-word')).not.toBeNull()
+    await act(() => new Promise((r) => setTimeout(r, 1900)))
     expect(container.querySelector('.burst')).toBeNull()
   })
 

@@ -549,3 +549,9 @@ function cleanPage(v: number | null | undefined): number | null {
   const n = Math.round(v)
   return n >= 0 && n <= 100000 ? n : null
 }
+
+/** 本棚にある本の、消していないアウトプットの数 */
+export async function countOutputs(): Promise<number> {
+  const alive = new Set((await db.items.filter((i) => !i.deletedAt).primaryKeys()) as string[])
+  return db.outputs.filter((o) => !o.deletedAt && alive.has(o.itemId)).count()
+}
