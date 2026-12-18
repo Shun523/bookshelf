@@ -17,7 +17,7 @@ export const THEMES: Record<ThemeName, ThemeInfo> = {
   sky: {
     label: '夏空',
     themeColor: '#1d5fb0',
-    fonts: 'family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700',
+    fonts: 'family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700',
     video: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261122_033343_9a944924-7856-4b37-944c-07ab73ecf699.mp4',
     tagline: '読んだところを、ひとことずつ空へ。',
   },
@@ -31,7 +31,7 @@ export const THEMES: Record<ThemeName, ThemeInfo> = {
   night: {
     label: '星降る丘',
     themeColor: '#0d1730',
-    fonts: 'family=Kaisei+Decol:wght@700&family=Zen+Maru+Gothic:wght@500;700',
+    fonts: 'family=Kaisei+Decol:wght@700&family=Shippori+Mincho+B1:wght@600;800&family=Zen+Maru+Gothic:wght@500;700',
     video: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260407_043131_ebe2f0b5-9acc-4a4f-b2c1-7297f1a3beb9.mp4',
     tagline: '流れ星のように、読んだことを残す。',
   },

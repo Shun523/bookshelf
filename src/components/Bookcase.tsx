@@ -15,7 +15,7 @@ import { currentTheme } from '../theme'
 /** アニメ調のテーマでは、景色に負けないよう本を少し大きく描く */
 const BOOK_SCALE = currentTheme() === 'classic' ? 1 : 1.22
 /** 表紙を見せて並べるときの、本と本のすき間 */
-const COVER_GAP = 22
+const COVER_GAP = 16
 
 interface Props {
   entries: ShelfEntry[]

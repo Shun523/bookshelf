@@ -4,7 +4,7 @@ import type { ShelfEntry } from '../types'
 import { spineLook, depthMm } from '../lib/spine'
 import { effectiveBook } from '../lib/effective'
 import { SpineFace } from './Spine'
-import { CoverFace } from './Cover'
+import { Book3D } from './Book3D'
 import { currentTheme } from '../theme'
 import { STATUS_LABEL } from '../types'
 
@@ -25,7 +25,7 @@ export const FACE_OUT = currentTheme() !== 'classic'
 
 export function bookWidth(entry: ShelfEntry, ppm: number) {
   const look = spineLook(effectiveBook(entry))
-  if (FACE_OUT) return Math.round(depthMm(look.heightMm) * ppm)
+  if (FACE_OUT) return Math.round(depthMm(look.heightMm) * ppm * 0.88)
   return Math.max(9, Math.round(look.thicknessMm * ppm))
 }
 
@@ -63,7 +63,7 @@ export const ShelfBook = memo(function ShelfBook({ entry, ppm, hidden, introDela
     >
       {FACE_OUT ? (
         <div className="book-inner">
-          <CoverFace book={book} look={look} />
+          <Book3D book={book} look={look} width={w} height={h} />
           {entry.item.status === 'reading' && !!book.pages && !!entry.currentPage && (
             <div className="cover-progress" aria-hidden="true">
               <i style={{ width: `${Math.min(100, Math.round((entry.currentPage / book.pages) * 100))}%` }} />

@@ -246,7 +246,7 @@
   box-shadow: 0 0 16px var(--t-ledge-glow), 0 6px 26px 2px var(--t-ledge-glow);
 }
 .t .shelf-row + .shelf-row { margin-top: 6px; }
-.t .shelf-row { gap: 22px; margin-inline: 24px; padding-inline: 0; padding-bottom: 0; }
+.t .shelf-row { gap: 16px; margin-inline: 24px; padding-inline: 0; padding-bottom: 0; }
 /* 表紙を見せて並べる本 */
 .t .book.face-out { perspective: 900px; }
 .t .book.face-out .book-inner {
@@ -269,6 +269,77 @@
   box-shadow: 0 34px 40px -16px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.2), 0 0 34px -6px var(--t-ledge-glow);
   filter: brightness(1.06);
 }
+/* 立体の本 (革装の古書を CSS の 3D で組む) */
+.t .tome-wrap { position: absolute; inset: 0; perspective: 1000px; perspective-origin: 50% -60%; }
+.t .tome {
+  position: absolute; left: calc(50% - var(--w) / 2); bottom: calc(var(--h) * 0.045); width: var(--w); height: var(--h);
+  transform-style: preserve-3d; transform-origin: 50% 100%;
+  transform: rotateX(-4deg) rotateY(32deg);
+  transition: transform 0.7s cubic-bezier(.2, .8, .2, 1);
+}
+.t .tf { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.t .tf-front { inset: 0; transform: translateZ(calc(var(--t) / 2)); border-radius: 2px 5px 5px 2px; overflow: hidden; }
+.t .tf-front .cover-face { border-radius: inherit; }
+.t .tf-light {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(100deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0) 9%, rgba(255, 240, 210, 0.14) 22%, rgba(255, 240, 210, 0) 46%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.22) 100%);
+  transition: opacity 0.6s;
+}
+.t .tf-back { inset: 0; transform: rotateY(180deg) translateZ(calc(var(--t) / 2)); background: var(--leather-dark); border-radius: 5px 2px 2px 5px; }
+.t .tf-spine {
+  top: 0; height: 100%; width: var(--t); left: calc(50% - var(--t) / 2);
+  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); border-radius: 3px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.2) 22%, rgba(255, 232, 196, 0.2) 52%, rgba(0, 0, 0, 0.12) 74%, rgba(0, 0, 0, 0.5) 100%),
+    var(--leather);
+}
+/* 背の帯: 盛り上がった革と金の線。上から2つめの区画は書名の札 */
+.t .tf-spine i {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg,
+      transparent 6.2%, #e9c06a 6.2% 6.9%, rgba(255, 230, 190, 0.22) 6.9% 9.1%, #e9c06a 9.1% 9.8%,
+      transparent 9.8% 12%, rgba(0, 0, 0, 0.42) 12% 29%, transparent 29%,
+      transparent 31.2%, #e9c06a 31.2% 31.9%, rgba(255, 230, 190, 0.22) 31.9% 34.1%, #e9c06a 34.1% 34.8%, transparent 34.8%,
+      transparent 49.2%, #e9c06a 49.2% 49.9%, rgba(255, 230, 190, 0.22) 49.9% 52.1%, #e9c06a 52.1% 52.8%, transparent 52.8%,
+      transparent 67.2%, #e9c06a 67.2% 67.9%, rgba(255, 230, 190, 0.22) 67.9% 70.1%, #e9c06a 70.1% 70.8%, transparent 70.8%,
+      transparent 85.2%, #e9c06a 85.2% 85.9%, rgba(255, 230, 190, 0.22) 85.9% 88.1%, #e9c06a 88.1% 88.8%, transparent 88.8%);
+}
+.t .tf-spine i::after {
+  content: ''; position: absolute; left: 18%; right: 18%; top: 13%; height: 15%;
+  border-top: 1px solid rgba(233, 192, 106, 0.85); border-bottom: 1px solid rgba(233, 192, 106, 0.85);
+}
+/* 天 (金を引いた紙の重なり)。前後に表紙の革の縁 */
+.t .tf-top {
+  left: 1px; width: calc(var(--w) - 4px); height: var(--t); top: calc(var(--t) / -2 + 2px);
+  transform: rotateX(90deg);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 14%, rgba(255, 250, 220, 0.25) 60%, rgba(0, 0, 0, 0.15)),
+    repeating-linear-gradient(180deg, #f1d58e 0 1px, #b8862f 1px 2px);
+  border-top: 2px solid var(--leather-dark); border-bottom: 2px solid var(--leather-dark);
+}
+/* 小口 */
+.t .tf-edge {
+  top: 2px; height: calc(100% - 4px); width: var(--t); left: calc(50% - var(--t) / 2);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - 3px));
+  background:
+    linear-gradient(180deg, rgba(255, 250, 220, 0.3), rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.25)),
+    repeating-linear-gradient(90deg, #f1d58e 0 1px, #b8862f 1px 2px);
+  border-left: 2px solid var(--leather-dark); border-right: 2px solid var(--leather-dark);
+}
+.t .tome-shadow {
+  position: absolute; left: 4%; right: 6%; bottom: calc(var(--h) * 0.045 - 8px); height: 16px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
+  transform: translateX(-6%);
+}
+.t .book.face-out .book-inner:has(.tome-wrap) { box-shadow: none; border-radius: 0; }
+.t .book.face-out:hover .book-inner:has(.tome-wrap), .t .book.face-out.pressing .book-inner:has(.tome-wrap),
+.t .book.face-out:focus-within .book-inner:has(.tome-wrap) {
+  transform: translateY(-10px); box-shadow: none; filter: brightness(1.06) drop-shadow(0 0 20px var(--t-ledge-glow));
+}
+.t .book.face-out:hover .tome, .t .book.face-out.pressing .tome, .t .book.face-out:focus-within .tome { transform: rotateX(-3deg) rotateY(8deg); }
+.t .book.face-out .book-inner:has(.tome-wrap) .cover-progress { left: 16%; right: 14%; bottom: 4%; z-index: 4; }
+.t .cover-face.ornate .cover-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .t .cover-progress { position: absolute; left: 10%; right: 10%; bottom: 7%; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); overflow: hidden; z-index: 2; }
 .t .cover-progress i { display: block; height: 100%; border-radius: inherit; background: var(--t-ledge); box-shadow: 0 0 8px var(--t-ledge-glow); }
 .t .spine { box-shadow: 0 10px 14px -8px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.12); border-radius: 3px 3px 1px 1px; }
@@ -331,6 +402,7 @@
   .t .scene-video { transition: none; opacity: 1; transform: none; }
   .t .bookcase .shelf, .t .bookcase .desk, .t .bookcase .welcome { transition: none; }
   .t .book.face-out .book-inner { transition: none; }
+  .t .tome { transition: none; }
 }
 
 /* =========================================================
